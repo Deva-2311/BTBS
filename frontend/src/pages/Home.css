@@ -1,0 +1,98 @@
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 80px 24px 60px;
+}
+@media (max-width: 800px) { .hero { grid-template-columns: 1fr; padding: 50px 24px; } }
+
+.hero-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.15;
+  margin-bottom: 20px;
+}
+.gradient-text {
+  background: linear-gradient(135deg, #6C63FF, #F59E0B);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-subtitle { color: #9090BB; font-size: 1.1rem; line-height: 1.7; margin-bottom: 32px; max-width: 500px; }
+.hero-cta { display: flex; gap: 16px; flex-wrap: wrap; }
+
+/* Animated Bus Card */
+.bus-card {
+  background: rgba(26,26,53,0.9);
+  border: 1px solid rgba(108,99,255,0.4);
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 0 20px 60px rgba(108,99,255,0.3);
+  animation: float 4s ease-in-out infinite;
+}
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+.bus-route { font-family: 'Outfit', sans-serif; font-size: 1.3rem; font-weight: 700; margin-bottom: 12px; }
+.bus-details { display: flex; gap: 16px; color: #9090BB; font-size: 0.875rem; margin-bottom: 16px; flex-wrap: wrap; }
+.bus-fare { color: #10B981; font-size: 0.95rem; margin-bottom: 20px; }
+.bus-fare strong { font-size: 1.3rem; }
+.bus-seats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.mini-seat { height: 22px; border-radius: 4px; }
+.mini-seat.free   { background: rgba(108,99,255,0.4); }
+.mini-seat.booked { background: rgba(239,68,68,0.4); }
+
+/* Stats */
+.stats-row { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-bottom: 60px; }
+.stat-pill {
+  background: rgba(108,99,255,0.1);
+  border: 1px solid rgba(108,99,255,0.25);
+  border-radius: 999px;
+  padding: 12px 28px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.stat-pill strong { font-family: 'Outfit', sans-serif; font-size: 1.2rem; color: #6C63FF; }
+.stat-pill span { font-size: 0.875rem; color: #9090BB; }
+
+.sec-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.8rem;
+  font-weight: 700;
+  text-align: center;
+}
+.features-sec, .routes-sec { margin-bottom: 60px; }
+
+.feature-card { text-align: center; }
+.feature-icon { font-size: 2.5rem; margin-bottom: 14px; }
+.feature-card h3 { margin-bottom: 8px; font-size: 1.1rem; }
+.feature-card p { color: #9090BB; font-size: 0.9rem; line-height: 1.6; }
+
+.route-card {
+  display: block;
+  background: rgba(26,26,53,0.8);
+  border: 1px solid rgba(108,99,255,0.2);
+  border-radius: 14px;
+  padding: 24px;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.25s;
+}
+.route-card:hover { border-color: rgba(108,99,255,0.6); transform: translateY(-3px); box-shadow: 0 12px 40px rgba(108,99,255,0.25); }
+.route-cities { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.city { font-family: 'Outfit', sans-serif; font-size: 1.2rem; font-weight: 700; }
+.route-arrow { font-size: 1.2rem; color: #6C63FF; }
+.route-meta { display: flex; gap: 16px; font-size: 0.875rem; color: #9090BB; flex-wrap: wrap; }
+.route-fare { color: #10B981; font-weight: 700; margin-left: auto; }
+
+.footer {
+  text-align: center;
+  padding: 40px 24px;
+  color: #9090BB;
+  font-size: 0.875rem;
+  border-top: 1px solid rgba(108,99,255,0.15);
+  margin-top: 40px;
+}

@@ -1,0 +1,15 @@
+{
+  "name": "btbs-fullstack",
+  "version": "1.0.0",
+  "description": "Bus Ticket Booking System - Root workspace",
+  "scripts": {
+    "start": "concurrently \"npm run start:backend\" \"npm run start:frontend\"",
+    "start:backend": "cd backend && npm run start:dev",
+    "start:frontend": "cd frontend && npm run dev",
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "db:setup": "PGPASSWORD=231106 psql -U postgres -h localhost -d btbs_db -c \"DROP SCHEMA public CASCADE; CREATE SCHEMA public;\" && PGPASSWORD=231106 psql -U postgres -h localhost -d btbs_db -f database/schema.sql && PGPASSWORD=231106 psql -U postgres -h localhost -d btbs_db -f database/sample_data.sql && PGPASSWORD=231106 psql -U postgres -h localhost -d btbs_db -f database/procedures_triggers.sql"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
