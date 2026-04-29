@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Route } from './route.entity';
@@ -12,5 +12,15 @@ export class RoutesService {
   async update(id: number, data: Partial<Route>) {
     await this.repo.update(id, data); return this.findOne(id);
   }
-  remove(id: number)                  { return this.repo.delete(id); }
+  async remove(id: number) {
+    const route = await this.findOne(id);
+    if (!route) throw new NotFoundException('Transit corridor not found');
+
+    const scheduleCount = await this.repo.manager.getRepository('Schedule').countBy({ route_id: id });
+    if (scheduleCount > 0) {
+      throw new BadRequestException('Cannot decommission transit corridor with active voyage schedules. Re-route or cancel all voyages on this path first.');
+    }
+
+    return this.repo.delete(id);
+  }
 }

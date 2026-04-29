@@ -2,16 +2,15 @@ import {
   Entity, PrimaryGeneratedColumn, Column, CreateDateColumn,
   OneToOne, JoinColumn,
 } from 'typeorm';
-import { Booking } from '../bookings/booking.entity';
 
 @Entity('payments')
 export class Payment {
   @PrimaryGeneratedColumn()
   payment_id: number;
 
-  @OneToOne(() => Booking, (b) => b.payment)
+  @OneToOne('Booking', 'payment')
   @JoinColumn({ name: 'booking_id' })
-  booking: Booking;
+  booking: any;
 
   @Column({ unique: true })
   booking_id: number;
@@ -25,8 +24,8 @@ export class Payment {
   @Column({ length: 20, default: 'Pending' })
   payment_status: string;
 
-  @Column({ length: 100, unique: true, nullable: true })
-  transaction_id: string;
+  @Column({ type: 'varchar', length: 100, unique: true, nullable: true })
+  transaction_id: string | null;
 
   @CreateDateColumn()
   payment_date: Date;

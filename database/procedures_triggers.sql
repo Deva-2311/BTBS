@@ -113,6 +113,35 @@ JOIN users      u ON bk.user_id      = u.user_id
 JOIN schedules  s ON bk.schedule_id  = s.schedule_id
 JOIN routes     r ON s.route_id      = r.route_id;
 
+-- View 6: Route Performance Analysis
+CREATE OR REPLACE VIEW vw_route_performance AS
+SELECT
+    r.route_name,
+    COUNT(bk.booking_id) AS total_bookings,
+    SUM(bk.total_amount) AS gross_revenue,
+    ROUND(AVG(bk.num_passengers), 1) AS avg_passengers_per_booking,
+    COUNT(DISTINCT s.schedule_id) AS total_trips
+FROM routes r
+JOIN schedules s ON r.route_id = s.route_id
+LEFT JOIN bookings bk ON s.schedule_id = bk.schedule_id AND bk.booking_status = 'Confirmed'
+GROUP BY r.route_id, r.route_name;
+
+-- View 7: Frequent Travelers (Loyalty)
+CREATE OR REPLACE VIEW vw_frequent_travelers AS
+SELECT
+    u.user_id,
+    u.full_name,
+    u.email,
+    COUNT(bk.booking_id) AS booking_count,
+    SUM(bk.total_amount) AS life_time_value,
+    MAX(bk.booking_date) AS last_booking
+FROM users u
+JOIN bookings bk ON u.user_id = bk.user_id
+WHERE bk.booking_status = 'Confirmed'
+GROUP BY u.user_id
+HAVING COUNT(bk.booking_id) >= 3
+ORDER BY booking_count DESC;
+
 -- ============================================================
 -- SECTION 2: FUNCTIONS
 -- ============================================================
@@ -122,10 +151,11 @@ CREATE OR REPLACE FUNCTION fn_generate_booking_reference()
 RETURNS VARCHAR AS $$
 DECLARE
     v_ref VARCHAR(20);
-    v_seq INTEGER;
+    v_seq_val INTEGER;
 BEGIN
-    SELECT COALESCE(MAX(booking_id), 0) + 1 INTO v_seq FROM bookings;
-    v_ref := 'BTBS-' || TO_CHAR(NOW(), 'YYMMDD') || '-' || LPAD(v_seq::TEXT, 4, '0');
+    -- Use the underlying sequence of the SERIAL column to ensure concurrency safety
+    v_seq_val := nextval('bookings_booking_id_seq');
+    v_ref := 'BTBS-' || TO_CHAR(NOW(), 'YYMMDD') || '-' || LPAD(v_seq_val::TEXT, 4, '0');
     RETURN v_ref;
 END;
 $$ LANGUAGE plpgsql;
@@ -304,6 +334,27 @@ CREATE TRIGGER trg_auto_cancellation_record
 AFTER UPDATE OF booking_status ON bookings
 FOR EACH ROW
 EXECUTE FUNCTION trg_fn_auto_cancellation();
+
+-- Trigger 5: Ensure available_seats <= total_seats
+CREATE OR REPLACE FUNCTION trg_fn_check_capacity()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_max_seats INTEGER;
+BEGIN
+    SELECT total_seats INTO v_max_seats
+    FROM buses WHERE bus_id = NEW.bus_id;
+
+    IF NEW.available_seats > v_max_seats THEN
+        RAISE EXCEPTION 'Available seats (%) cannot exceed bus capacity (%)', NEW.available_seats, v_max_seats;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_check_capacity_schedules
+BEFORE INSERT OR UPDATE OF available_seats, bus_id ON schedules
+FOR EACH ROW
+EXECUTE FUNCTION trg_fn_check_capacity();
 
 -- ============================================================
 -- SECTION 4: SELECT / JOIN / AGGREGATE QUERIES

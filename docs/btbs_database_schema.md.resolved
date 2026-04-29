@@ -1,0 +1,353 @@
+# BTBS — Database Tables & Structures
+
+Your Bus Ticket Booking System has **12 tables**. Below is every table with its columns, data types, constraints, and relationships.
+
+---
+
+## 1. `users`
+> Source: [user.entity.ts](file:///home/devprasath/Deva/KRCE/Sem%20IV/DBMS/Project/BTBS/backend/src/users/user.entity.ts)
+
+| # | Column | Data Type | Constraints |
+|---|--------|-----------|-------------|
+| 1 | `user_id` | `INT` | **PK**, Auto-increment |
+| 2 | `full_name` | `VARCHAR(100)` | NOT NULL |
+| 3 | `email` | `VARCHAR(150)` | NOT NULL, **UNIQUE** |
+| 4 | `phone` | `VARCHAR(15)` | NOT NULL, **UNIQUE** |
+| 5 | `password_hash` | `VARCHAR(255)` | NOT NULL |
+| 6 | `date_of_birth` | `DATE` | NULLABLE |
+| 7 | `gender` | `VARCHAR(10)` | NULLABLE |
+| 8 | `address` | `TEXT` | NULLABLE |
+| 9 | `is_active` | `BOOLEAN` | DEFAULT `true` |
+| 10 | `created_at` | `TIMESTAMP` | Auto-generated |
+
+**Relationships:** One-to-Many → `bookings`
+
+---
+
+## 2. `admins`
+> Source: [admin.entity.ts](file:///home/devprasath/Deva/KRCE/Sem%20IV/DBMS/Project/BTBS/backend/src/admin/admin.entity.ts)
+
+| # | Column | Data Type | Constraints |
+|---|--------|-----------|-------------|
+| 1 | `admin_id` | `INT` | **PK**, Auto-increment |
+| 2 | `username` | `VARCHAR(50)` | NOT NULL, **UNIQUE** |
+| 3 | `email` | `VARCHAR(150)` | NOT NULL, **UNIQUE** |
+| 4 | `password_hash` | `VARCHAR(255)` | NOT NULL |
+| 5 | `full_name` | `VARCHAR(100)` | NOT NULL |
+| 6 | `created_at` | `TIMESTAMP` | Auto-generated |
+
+**Relationships:** None (standalone table)
+
+---
+
+## 3. `buses`
+> Source: [bus.entity.ts](file:///home/devprasath/Deva/KRCE/Sem%20IV/DBMS/Project/BTBS/backend/src/buses/bus.entity.ts)
+
+| # | Column | Data Type | Constraints |
+|---|--------|-----------|-------------|
+| 1 | `bus_id` | `INT` | **PK**, Auto-increment |
+| 2 | `bus_number` | `VARCHAR(20)` | NOT NULL, **UNIQUE** |
+| 3 | `bus_name` | `VARCHAR(100)` | NOT NULL |
+| 4 | `bus_type` | `VARCHAR(20)` | NOT NULL |
+| 5 | `total_seats` | `INT` | NOT NULL |
+| 6 | `amenities` | `TEXT` | NULLABLE |
+| 7 | `is_active` | `BOOLEAN` | DEFAULT `true` |
+| 8 | `created_at` | `TIMESTAMP` | Auto-generated |
+
+**Relationships:** One-to-Many → `schedules`, One-to-Many → `seats`
+
+---
+
+## 4. `routes`
+> Source: [route.entity.ts](file:///home/devprasath/Deva/KRCE/Sem%20IV/DBMS/Project/BTBS/backend/src/routes/route.entity.ts)
+
+| # | Column | Data Type | Constraints |
+|---|--------|-----------|-------------|
+| 1 | `route_id` | `INT` | **PK**, Auto-increment |
+| 2 | `route_name` | `VARCHAR(100)` | NOT NULL |
+| 3 | `source_city` | `VARCHAR(100)` | NOT NULL |
+| 4 | `destination_city` | `VARCHAR(100)` | NOT NULL |
+| 5 | `distance_km` | `NUMERIC(8,2)` | NOT NULL |
+| 6 | `estimated_duration` | `INTERVAL` | NOT NULL |
+| 7 | `base_fare` | `NUMERIC(10,2)` | NOT NULL |
+| 8 | `is_active` | `BOOLEAN` | DEFAULT `true` |
+
+**Relationships:** One-to-Many → `schedules`, One-to-Many → `stops`
+
+---
+
+## 5. `stops`
+> Source: [sample_data.sql](file:///home/devprasath/Deva/KRCE/Sem%20IV/DBMS/Project/BTBS/database/sample_data.sql) *(no TypeORM entity file exists)*
+
+| # | Column | Data Type | Constraints |
+|---|--------|-----------|-------------|
+| 1 | `stop_id` | `INT` | **PK**, Auto-increment (implied) |
+| 2 | `route_id` | `INT` | **FK** → `routes.route_id` |
+| 3 | `stop_name` | `VARCHAR` | NOT NULL |
+| 4 | `stop_order` | `INT` | NOT NULL |
+| 5 | `arrival_offset_mins` | `INT` | NOT NULL |
+| 6 | `departure_offset_mins` | `INT` | NOT NULL |
+
+> [!WARNING]
+> This table has **no corresponding TypeORM entity file** — it only exists in the SQL seed data. It may have been created via a raw migration or directly in PostgreSQL.
+
+---
+
+## 6. `schedules`
+> Source: [schedule.entity.ts](file:///home/devprasath/Deva/KRCE/Sem%20IV/DBMS/Project/BTBS/backend/src/schedules/schedule.entity.ts)
+
+| # | Column | Data Type | Constraints |
+|---|--------|-----------|-------------|
+| 1 | `schedule_id` | `INT` | **PK**, Auto-increment |
+| 2 | `bus_id` | `INT` | **FK** → `buses.bus_id` |
+| 3 | `route_id` | `INT` | **FK** → `routes.route_id` |
+| 4 | `departure_time` | `TIME` | NOT NULL |
+| 5 | `arrival_time` | `TIME` | NOT NULL |
+| 6 | `travel_date` | `DATE` | NOT NULL |
+| 7 | `available_seats` | `INT` | NOT NULL |
+| 8 | `fare_multiplier` | `NUMERIC(4,2)` | DEFAULT `1.00` |
+| 9 | `status` | `VARCHAR(20)` | DEFAULT `'Active'` |
+| 10 | `created_at` | `TIMESTAMP` | Auto-generated |
+
+**Relationships:** Many-to-One → `buses`, Many-to-One → `routes`, One-to-Many → `bookings`
+
+---
+
+## 7. `seats`
+> Source: [seat.entity.ts](file:///home/devprasath/Deva/KRCE/Sem%20IV/DBMS/Project/BTBS/backend/src/seats/seat.entity.ts)
+
+| # | Column | Data Type | Constraints |
+|---|--------|-----------|-------------|
+| 1 | `seat_id` | `INT` | **PK**, Auto-increment |
+| 2 | `bus_id` | `INT` | **FK** → `buses.bus_id` |
+| 3 | `seat_number` | `VARCHAR(10)` | NOT NULL |
+| 4 | `seat_type` | `VARCHAR(20)` | DEFAULT `'Aisle'` |
+| 5 | `deck` | `VARCHAR(10)` | DEFAULT `'Lower'` |
+
+**Relationships:** Many-to-One → `buses`
+
+---
+
+## 8. `bookings`
+> Source: [booking.entity.ts](file:///home/devprasath/Deva/KRCE/Sem%20IV/DBMS/Project/BTBS/backend/src/bookings/booking.entity.ts)
+
+| # | Column | Data Type | Constraints |
+|---|--------|-----------|-------------|
+| 1 | `booking_id` | `INT` | **PK**, Auto-increment |
+| 2 | `user_id` | `INT` | **FK** → `users.user_id` |
+| 3 | `schedule_id` | `INT` | **FK** → `schedules.schedule_id` |
+| 4 | `booking_reference` | `VARCHAR(20)` | NOT NULL, **UNIQUE** |
+| 5 | `booking_date` | `TIMESTAMP` | DEFAULT `NOW()` |
+| 6 | `total_amount` | `NUMERIC(10,2)` | NOT NULL |
+| 7 | `booking_status` | `VARCHAR(20)` | DEFAULT `'Confirmed'` |
+| 8 | `num_passengers` | `INT` | NOT NULL |
+| 9 | `created_at` | `TIMESTAMP` | Auto-generated |
+
+**Relationships:** Many-to-One → `users`, Many-to-One → `schedules`, One-to-One → `payments`, One-to-One → `cancellations`, One-to-Many → `passengers`, One-to-Many → `booked_seats`
+
+---
+
+## 9. `booked_seats`
+> Source: [booked-seat.entity.ts](file:///home/devprasath/Deva/KRCE/Sem%20IV/DBMS/Project/BTBS/backend/src/bookings/booked-seat.entity.ts)
+
+| # | Column | Data Type | Constraints |
+|---|--------|-----------|-------------|
+| 1 | `booked_seat_id` | `INT` | **PK**, Auto-increment |
+| 2 | `booking_id` | `INT` | **FK** → `bookings.booking_id` |
+| 3 | `seat_id` | `INT` | **FK** → `seats.seat_id` |
+| 4 | `schedule_id` | `INT` | NOT NULL |
+
+**Relationships:** Many-to-One → `bookings`, Many-to-One → `seats`
+
+---
+
+## 10. `passengers`
+> Source: [passenger.entity.ts](file:///home/devprasath/Deva/KRCE/Sem%20IV/DBMS/Project/BTBS/backend/src/bookings/passenger.entity.ts)
+
+| # | Column | Data Type | Constraints |
+|---|--------|-----------|-------------|
+| 1 | `passenger_id` | `INT` | **PK**, Auto-increment |
+| 2 | `booking_id` | `INT` | **FK** → `bookings.booking_id` |
+| 3 | `name` | `VARCHAR(100)` | NOT NULL |
+| 4 | `age` | `INT` | NOT NULL |
+| 5 | `gender` | `VARCHAR(10)` | NULLABLE |
+| 6 | `id_type` | `VARCHAR(30)` | NULLABLE |
+| 7 | `id_number` | `VARCHAR(50)` | NULLABLE |
+
+**Relationships:** Many-to-One → `bookings`
+
+---
+
+## 11. `payments`
+> Source: [payment.entity.ts](file:///home/devprasath/Deva/KRCE/Sem%20IV/DBMS/Project/BTBS/backend/src/payments/payment.entity.ts)
+
+| # | Column | Data Type | Constraints |
+|---|--------|-----------|-------------|
+| 1 | `payment_id` | `INT` | **PK**, Auto-increment |
+| 2 | `booking_id` | `INT` | **FK** → `bookings.booking_id`, **UNIQUE** |
+| 3 | `amount` | `NUMERIC(10,2)` | NOT NULL |
+| 4 | `payment_method` | `VARCHAR(30)` | NOT NULL |
+| 5 | `payment_status` | `VARCHAR(20)` | DEFAULT `'Pending'` |
+| 6 | `transaction_id` | `VARCHAR(100)` | **UNIQUE**, NULLABLE |
+| 7 | `payment_date` | `TIMESTAMP` | Auto-generated |
+
+**Relationships:** One-to-One → `bookings`
+
+---
+
+## 12. `cancellations`
+> Source: [cancellation.entity.ts](file:///home/devprasath/Deva/KRCE/Sem%20IV/DBMS/Project/BTBS/backend/src/cancellations/cancellation.entity.ts)
+
+| # | Column | Data Type | Constraints |
+|---|--------|-----------|-------------|
+| 1 | `cancellation_id` | `INT` | **PK**, Auto-increment |
+| 2 | `booking_id` | `INT` | **FK** → `bookings.booking_id`, **UNIQUE** |
+| 3 | `cancellation_date` | `TIMESTAMP` | Auto-generated |
+| 4 | `reason` | `TEXT` | NULLABLE |
+| 5 | `refund_amount` | `NUMERIC(10,2)` | NOT NULL |
+| 6 | `refund_percentage` | `INT` | DEFAULT `0` |
+| 7 | `refund_status` | `VARCHAR(20)` | DEFAULT `'Pending'` |
+
+**Relationships:** One-to-One → `bookings`
+
+---
+
+## Entity-Relationship Diagram
+
+```mermaid
+erDiagram
+    users ||--o{ bookings : "has"
+    bookings ||--|| payments : "has"
+    bookings ||--o| cancellations : "may have"
+    bookings ||--o{ passengers : "contains"
+    bookings ||--o{ booked_seats : "reserves"
+    booked_seats }o--|| seats : "references"
+    schedules ||--o{ bookings : "has"
+    buses ||--o{ schedules : "runs"
+    buses ||--o{ seats : "has"
+    routes ||--o{ schedules : "serves"
+    routes ||--o{ stops : "includes"
+
+    users {
+        INT user_id PK
+        VARCHAR full_name
+        VARCHAR email UK
+        VARCHAR phone UK
+        VARCHAR password_hash
+        DATE date_of_birth
+        VARCHAR gender
+        TEXT address
+        BOOLEAN is_active
+        TIMESTAMP created_at
+    }
+
+    admins {
+        INT admin_id PK
+        VARCHAR username UK
+        VARCHAR email UK
+        VARCHAR password_hash
+        VARCHAR full_name
+        TIMESTAMP created_at
+    }
+
+    buses {
+        INT bus_id PK
+        VARCHAR bus_number UK
+        VARCHAR bus_name
+        VARCHAR bus_type
+        INT total_seats
+        TEXT amenities
+        BOOLEAN is_active
+        TIMESTAMP created_at
+    }
+
+    routes {
+        INT route_id PK
+        VARCHAR route_name
+        VARCHAR source_city
+        VARCHAR destination_city
+        NUMERIC distance_km
+        INTERVAL estimated_duration
+        NUMERIC base_fare
+        BOOLEAN is_active
+    }
+
+    stops {
+        INT stop_id PK
+        INT route_id FK
+        VARCHAR stop_name
+        INT stop_order
+        INT arrival_offset_mins
+        INT departure_offset_mins
+    }
+
+    schedules {
+        INT schedule_id PK
+        INT bus_id FK
+        INT route_id FK
+        TIME departure_time
+        TIME arrival_time
+        DATE travel_date
+        INT available_seats
+        NUMERIC fare_multiplier
+        VARCHAR status
+        TIMESTAMP created_at
+    }
+
+    seats {
+        INT seat_id PK
+        INT bus_id FK
+        VARCHAR seat_number
+        VARCHAR seat_type
+        VARCHAR deck
+    }
+
+    bookings {
+        INT booking_id PK
+        INT user_id FK
+        INT schedule_id FK
+        VARCHAR booking_reference UK
+        TIMESTAMP booking_date
+        NUMERIC total_amount
+        VARCHAR booking_status
+        INT num_passengers
+        TIMESTAMP created_at
+    }
+
+    booked_seats {
+        INT booked_seat_id PK
+        INT booking_id FK
+        INT seat_id FK
+        INT schedule_id
+    }
+
+    passengers {
+        INT passenger_id PK
+        INT booking_id FK
+        VARCHAR name
+        INT age
+        VARCHAR gender
+        VARCHAR id_type
+        VARCHAR id_number
+    }
+
+    payments {
+        INT payment_id PK
+        INT booking_id FK
+        NUMERIC amount
+        VARCHAR payment_method
+        VARCHAR payment_status
+        VARCHAR transaction_id UK
+        TIMESTAMP payment_date
+    }
+
+    cancellations {
+        INT cancellation_id PK
+        INT booking_id FK
+        TIMESTAMP cancellation_date
+        TEXT reason
+        NUMERIC refund_amount
+        INT refund_percentage
+        VARCHAR refund_status
+    }
+```

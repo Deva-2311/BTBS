@@ -2,25 +2,22 @@ import {
   Entity, PrimaryGeneratedColumn, Column, CreateDateColumn,
   ManyToOne, JoinColumn, OneToMany,
 } from 'typeorm';
-import { Bus } from '../buses/bus.entity';
-import { Route } from '../routes/route.entity';
-import { Booking } from '../bookings/booking.entity';
 
 @Entity('schedules')
 export class Schedule {
   @PrimaryGeneratedColumn()
   schedule_id: number;
 
-  @ManyToOne(() => Bus, (b) => b.schedules)
+  @ManyToOne('Bus', 'schedules')
   @JoinColumn({ name: 'bus_id' })
-  bus: Bus;
+  bus: any;
 
   @Column()
   bus_id: number;
 
-  @ManyToOne(() => Route, (r) => r.schedules)
+  @ManyToOne('Route', 'schedules')
   @JoinColumn({ name: 'route_id' })
-  route: Route;
+  route: any;
 
   @Column()
   route_id: number;
@@ -46,6 +43,6 @@ export class Schedule {
   @CreateDateColumn()
   created_at: Date;
 
-  @OneToMany(() => Booking, (b) => b.schedule)
-  bookings: Booking[];
+  @OneToMany('Booking', 'schedule')
+  bookings: any[];
 }

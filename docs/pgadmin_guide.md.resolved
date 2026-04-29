@@ -1,0 +1,521 @@
+# pgAdmin Guide — BTBS (Bus Ticket Booking System)
+
+A hands-on reference for managing your project's PostgreSQL database through pgAdmin.
+
+---
+
+## 1. Connecting to Your BTBS Database
+
+Open pgAdmin and register a new server:
+
+| Field | Value |
+|---|---|
+| **Name** | `BTBS Local` (any label you want) |
+| **Host** | `localhost` |
+| **Port** | `5432` |
+| **Username** | `postgres` |
+| **Password** | `231106` |
+| **Database** | `btbs_db` |
+
+**Steps:**
+1. Right-click **Servers** → **Register** → **Server…**
+2. **General** tab → Name: `BTBS Local`
+3. **Connection** tab → fill in Host, Port, Username, Password from the table above
+4. Click **Save**
+5. Expand: **Servers → BTBS Local → Databases → btbs_db → Schemas → public → Tables**
+
+---
+
+## 2. Your Database at a Glance
+
+### 2.1 All 11 Tables
+
+```sql
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+ORDER BY table_name;
+```
+
+Your BTBS database has these tables:
+
+| # | Table Name | Primary Key | Purpose |
+|---|---|---|---|
+| 1 | `admins` | `admin_id` | Admin portal users |
+| 2 | `users` | `user_id` | Registered passengers/customers |
+| 3 | `buses` | `bus_id` | Fleet of buses |
+| 4 | `routes` | `route_id` | Travel routes (source → destination) |
+| 5 | `schedules` | `schedule_id` | Bus schedules (links bus + route + date) |
+| 6 | `seats` | `seat_id` | Individual seats per bus |
+| 7 | `bookings` | `booking_id` | Ticket bookings by users |
+| 8 | `passengers` | `passenger_id` | Passenger details per booking |
+| 9 | `booked_seats` | `booked_seat_id` | Seats reserved for a booking |
+| 10 | `payments` | `payment_id` | Payment records (1:1 with booking) |
+| 11 | `cancellations` | `cancellation_id` | Cancellation & refund records |
+
+### 2.2 Entity Relationship Diagram
+
+```mermaid
+erDiagram
+    USERS ||--o{ BOOKINGS : "books"
+    BUSES ||--o{ SCHEDULES : "has"
+    BUSES ||--o{ SEATS : "contains"
+    ROUTES ||--o{ SCHEDULES : "assigned to"
+    SCHEDULES ||--o{ BOOKINGS : "booked on"
+    BOOKINGS ||--o{ PASSENGERS : "has"
+    BOOKINGS ||--o{ BOOKED_SEATS : "reserves"
+    BOOKINGS ||--|| PAYMENTS : "paid via"
+    BOOKINGS ||--o| CANCELLATIONS : "may cancel"
+    SEATS ||--o{ BOOKED_SEATS : "reserved in"
+```
+
+---
+
+## 3. Opening the Query Tool
+
+1. In the sidebar, click on **btbs_db**
+2. Go to **Tools → Query Tool** (or press `Alt + Shift + Q`)
+3. Type your SQL and click the ▶ **Execute** button (or press `F5`)
+
+---
+
+## 4. Essential Queries — Table by Table
+
+### 4.1 `admins` — Admin Portal Users
+
+```sql
+-- View all admins
+SELECT * FROM admins;
+
+-- Find admin by username
+SELECT * FROM admins WHERE username = 'admin1';
+
+-- Add a new admin (password should be hashed in production)
+INSERT INTO admins (username, email, password_hash, full_name)
+VALUES ('new_admin', 'admin@btbs.com', 'hashed_password_here', 'Admin Name');
+
+-- Update admin email
+UPDATE admins SET email = 'new_email@btbs.com' WHERE admin_id = 1;
+
+-- Delete an admin
+DELETE FROM admins WHERE admin_id = 2;
+```
+
+---
+
+### 4.2 `users` — Registered Customers
+
+```sql
+-- View all users
+SELECT user_id, full_name, email, phone, gender, is_active, created_at
+FROM users ORDER BY created_at DESC;
+
+-- Search user by email
+SELECT * FROM users WHERE email ILIKE '%gmail%';
+
+-- Count total users
+SELECT COUNT(*) AS total_users FROM users;
+
+-- Deactivate a user (soft delete)
+UPDATE users SET is_active = false WHERE user_id = 5;
+
+-- Users registered in the last 7 days
+SELECT * FROM users
+WHERE created_at >= NOW() - INTERVAL '7 days';
+```
+
+---
+
+### 4.3 `buses` — Fleet Management
+
+```sql
+-- View all buses
+SELECT * FROM buses ORDER BY bus_id;
+
+-- View only active buses
+SELECT bus_id, bus_number, bus_name, bus_type, total_seats
+FROM buses WHERE is_active = true;
+
+-- Add a new bus
+INSERT INTO buses (bus_number, bus_name, bus_type, total_seats, amenities)
+VALUES ('TN45-AB-1234', 'Voyager Express', 'AC Sleeper', 36, 'WiFi, Charging, Blanket');
+
+-- Update bus details
+UPDATE buses SET bus_type = 'Non-AC Seater', total_seats = 45
+WHERE bus_id = 3;
+
+-- Deactivate a bus
+UPDATE buses SET is_active = false WHERE bus_id = 2;
+```
+
+---
+
+### 4.4 `routes` — Travel Routes
+
+```sql
+-- View all routes
+SELECT * FROM routes ORDER BY route_id;
+
+-- Find routes from Chennai
+SELECT * FROM routes WHERE source_city ILIKE 'chennai';
+
+-- Find routes with fare above 500
+SELECT route_name, source_city, destination_city, base_fare
+FROM routes WHERE base_fare > 500;
+
+-- Add a new route
+INSERT INTO routes (route_name, source_city, destination_city, distance_km, estimated_duration, base_fare)
+VALUES ('Chennai - Madurai', 'Chennai', 'Madurai', 462, '7 hours', 850.00);
+
+-- Deactivate a route
+UPDATE routes SET is_active = false WHERE route_id = 4;
+```
+
+---
+
+### 4.5 `schedules` — Bus Schedules
+
+```sql
+-- View all schedules with bus & route details
+SELECT s.schedule_id, b.bus_name, b.bus_number, r.route_name,
+       s.travel_date, s.departure_time, s.arrival_time,
+       s.available_seats, s.status
+FROM schedules s
+JOIN buses b ON s.bus_id = b.bus_id
+JOIN routes r ON s.route_id = r.route_id
+ORDER BY s.travel_date DESC;
+
+-- Today's schedules
+SELECT * FROM schedules WHERE travel_date = CURRENT_DATE;
+
+-- Future active schedules
+SELECT * FROM schedules
+WHERE travel_date >= CURRENT_DATE AND status = 'Active';
+
+-- Schedules with low availability (<5 seats)
+SELECT s.*, b.bus_name FROM schedules s
+JOIN buses b ON s.bus_id = b.bus_id
+WHERE s.available_seats < 5 AND s.status = 'Active';
+```
+
+---
+
+### 4.6 `seats` — Bus Seats
+
+```sql
+-- View all seats for a specific bus
+SELECT s.seat_id, s.seat_number, s.seat_type, s.deck, b.bus_name
+FROM seats s
+JOIN buses b ON s.bus_id = b.bus_id
+WHERE s.bus_id = 1
+ORDER BY s.seat_number;
+
+-- Count seats by deck type for a bus
+SELECT deck, COUNT(*) AS seat_count
+FROM seats WHERE bus_id = 1
+GROUP BY deck;
+```
+
+---
+
+### 4.7 `bookings` — Ticket Bookings
+
+```sql
+-- View all bookings with user & schedule info
+SELECT bk.booking_id, bk.booking_reference, u.full_name, u.email,
+       bk.total_amount, bk.num_passengers, bk.booking_status, bk.booking_date
+FROM bookings bk
+JOIN users u ON bk.user_id = u.user_id
+ORDER BY bk.booking_date DESC;
+
+-- Bookings for a specific user
+SELECT * FROM bookings WHERE user_id = 3;
+
+-- Today's bookings
+SELECT * FROM bookings WHERE DATE(booking_date) = CURRENT_DATE;
+
+-- Revenue summary
+SELECT booking_status, COUNT(*) AS count, SUM(total_amount) AS revenue
+FROM bookings
+GROUP BY booking_status;
+
+-- Find booking by reference
+SELECT * FROM bookings WHERE booking_reference = 'BTBS-XXXXXX';
+```
+
+---
+
+### 4.8 `passengers` — Passenger Details
+
+```sql
+-- Passengers for a specific booking
+SELECT p.name, p.age, p.gender, p.id_type, p.id_number
+FROM passengers p
+WHERE p.booking_id = 1;
+
+-- All passengers with their booking reference
+SELECT p.*, bk.booking_reference
+FROM passengers p
+JOIN bookings bk ON p.booking_id = bk.booking_id
+ORDER BY bk.booking_date DESC;
+```
+
+---
+
+### 4.9 `booked_seats` — Reserved Seats
+
+```sql
+-- Seats booked for a specific booking
+SELECT bs.booked_seat_id, s.seat_number, s.seat_type, s.deck
+FROM booked_seats bs
+JOIN seats s ON bs.seat_id = s.seat_id
+WHERE bs.booking_id = 1;
+
+-- All booked seats for a schedule (to see occupancy)
+SELECT s.seat_number, s.seat_type, s.deck, bk.booking_reference
+FROM booked_seats bs
+JOIN seats s ON bs.seat_id = s.seat_id
+JOIN bookings bk ON bs.booking_id = bk.booking_id
+WHERE bs.schedule_id = 1
+ORDER BY s.seat_number;
+```
+
+---
+
+### 4.10 `payments` — Payment Records
+
+```sql
+-- View all payments
+SELECT p.payment_id, bk.booking_reference, p.amount,
+       p.payment_method, p.payment_status, p.transaction_id, p.payment_date
+FROM payments p
+JOIN bookings bk ON p.booking_id = bk.booking_id
+ORDER BY p.payment_date DESC;
+
+-- Failed/Pending payments
+SELECT * FROM payments WHERE payment_status != 'Completed';
+
+-- Revenue by payment method
+SELECT payment_method, COUNT(*) AS count, SUM(amount) AS total
+FROM payments
+WHERE payment_status = 'Completed'
+GROUP BY payment_method;
+```
+
+---
+
+### 4.11 `cancellations` — Cancellation & Refunds
+
+```sql
+-- View all cancellations
+SELECT c.cancellation_id, bk.booking_reference, c.reason,
+       c.refund_amount, c.refund_percentage, c.refund_status, c.cancellation_date
+FROM cancellations c
+JOIN bookings bk ON c.booking_id = bk.booking_id
+ORDER BY c.cancellation_date DESC;
+
+-- Pending refunds
+SELECT * FROM cancellations WHERE refund_status = 'Pending';
+
+-- Total refunded amount
+SELECT SUM(refund_amount) AS total_refunded FROM cancellations
+WHERE refund_status = 'Completed';
+```
+
+---
+
+## 5. Useful Cross-Table Queries
+
+### 5.1 Full Booking Details (The Big Join)
+
+```sql
+SELECT
+    bk.booking_reference,
+    u.full_name AS customer,
+    u.email,
+    b.bus_name,
+    b.bus_number,
+    r.source_city || ' → ' || r.destination_city AS route,
+    sc.travel_date,
+    sc.departure_time,
+    bk.num_passengers,
+    bk.total_amount,
+    bk.booking_status,
+    py.payment_method,
+    py.payment_status
+FROM bookings bk
+JOIN users u ON bk.user_id = u.user_id
+JOIN schedules sc ON bk.schedule_id = sc.schedule_id
+JOIN buses b ON sc.bus_id = b.bus_id
+JOIN routes r ON sc.route_id = r.route_id
+LEFT JOIN payments py ON bk.booking_id = py.booking_id
+ORDER BY bk.booking_date DESC;
+```
+
+### 5.2 Bus Occupancy Report
+
+```sql
+SELECT
+    b.bus_name,
+    r.route_name,
+    sc.travel_date,
+    b.total_seats,
+    sc.available_seats,
+    (b.total_seats - sc.available_seats) AS booked_seats,
+    ROUND(((b.total_seats - sc.available_seats)::numeric / b.total_seats) * 100, 1) AS occupancy_pct
+FROM schedules sc
+JOIN buses b ON sc.bus_id = b.bus_id
+JOIN routes r ON sc.route_id = r.route_id
+WHERE sc.travel_date >= CURRENT_DATE
+ORDER BY occupancy_pct DESC;
+```
+
+### 5.3 Daily Revenue Report
+
+```sql
+SELECT
+    DATE(bk.booking_date) AS date,
+    COUNT(*) AS total_bookings,
+    SUM(bk.total_amount) AS revenue
+FROM bookings bk
+WHERE bk.booking_status = 'Confirmed'
+GROUP BY DATE(bk.booking_date)
+ORDER BY date DESC;
+```
+
+### 5.4 Route Popularity
+
+```sql
+SELECT
+    r.route_name,
+    r.source_city || ' → ' || r.destination_city AS route,
+    COUNT(bk.booking_id) AS total_bookings,
+    SUM(bk.total_amount) AS total_revenue
+FROM routes r
+JOIN schedules sc ON r.route_id = sc.route_id
+JOIN bookings bk ON sc.schedule_id = bk.schedule_id
+GROUP BY r.route_id, r.route_name, r.source_city, r.destination_city
+ORDER BY total_bookings DESC;
+```
+
+---
+
+## 6. Database Administration via pgAdmin
+
+### 6.1 View Table Structure
+
+Right-click any table → **Properties** → **Columns** tab to see all column definitions.
+
+Or via SQL:
+```sql
+SELECT column_name, data_type, character_maximum_length,
+       is_nullable, column_default
+FROM information_schema.columns
+WHERE table_name = 'bookings'
+ORDER BY ordinal_position;
+```
+
+### 6.2 View Foreign Key Relationships
+
+```sql
+SELECT
+    tc.table_name,
+    kcu.column_name,
+    ccu.table_name AS foreign_table,
+    ccu.column_name AS foreign_column
+FROM information_schema.table_constraints AS tc
+JOIN information_schema.key_column_usage AS kcu
+    ON tc.constraint_name = kcu.constraint_name
+JOIN information_schema.constraint_column_usage AS ccu
+    ON ccu.constraint_name = tc.constraint_name
+WHERE tc.constraint_type = 'FOREIGN KEY'
+    AND tc.table_schema = 'public'
+ORDER BY tc.table_name;
+```
+
+### 6.3 Table Row Counts (All Tables)
+
+```sql
+SELECT
+    relname AS table_name,
+    n_live_tup AS row_count
+FROM pg_stat_user_tables
+ORDER BY n_live_tup DESC;
+```
+
+### 6.4 Database Size
+
+```sql
+SELECT pg_size_pretty(pg_database_size('btbs_db')) AS db_size;
+```
+
+### 6.5 Table Sizes
+
+```sql
+SELECT
+    relname AS table_name,
+    pg_size_pretty(pg_total_relation_size(relid)) AS total_size
+FROM pg_catalog.pg_statio_user_tables
+ORDER BY pg_total_relation_size(relid) DESC;
+```
+
+---
+
+## 7. Backup & Restore via pgAdmin
+
+### 7.1 Backup
+
+1. Right-click **btbs_db** → **Backup…**
+2. Set filename: `btbs_db_backup_YYYY-MM-DD`
+3. Format: **Custom** (recommended) or **Plain** (SQL file)
+4. Click **Backup**
+
+### 7.2 Restore
+
+1. Right-click **btbs_db** → **Restore…**
+2. Select the backup file
+3. Click **Restore**
+
+### 7.3 Backup via Query (SQL Dump)
+
+You can also use the terminal:
+```bash
+pg_dump -U postgres -d btbs_db -F c -f btbs_db_backup.dump
+```
+
+Restore:
+```bash
+pg_restore -U postgres -d btbs_db btbs_db_backup.dump
+```
+
+---
+
+## 8. Quick Reference Cheat Sheet
+
+| Task | Query |
+|---|---|
+| List all tables | `SELECT table_name FROM information_schema.tables WHERE table_schema='public';` |
+| Describe a table | `\d table_name` (psql) or use Properties in pgAdmin |
+| Count rows | `SELECT COUNT(*) FROM table_name;` |
+| View first 10 rows | `SELECT * FROM table_name LIMIT 10;` |
+| Search text (case-insensitive) | `SELECT * FROM users WHERE full_name ILIKE '%john%';` |
+| Check NULLs | `SELECT * FROM users WHERE phone IS NULL;` |
+| Distinct values | `SELECT DISTINCT bus_type FROM buses;` |
+| Date filtering | `WHERE travel_date BETWEEN '2026-04-01' AND '2026-04-30'` |
+| Aggregate + Group | `SELECT status, COUNT(*) FROM schedules GROUP BY status;` |
+| Order results | `ORDER BY created_at DESC` |
+| Update a row | `UPDATE users SET is_active = false WHERE user_id = 5;` |
+| Delete a row | `DELETE FROM admins WHERE admin_id = 10;` |
+| Truncate table | `TRUNCATE TABLE table_name RESTART IDENTITY CASCADE;` |
+
+> [!CAUTION]
+> Always use `WHERE` clauses with `UPDATE` and `DELETE` statements. Running them without a filter will modify/delete **ALL** rows in the table!
+
+> [!TIP]
+> Use `BEGIN;` before making changes, then `COMMIT;` if happy or `ROLLBACK;` to undo:
+> ```sql
+> BEGIN;
+> DELETE FROM bookings WHERE booking_id = 99;
+> -- Check the result, then:
+> COMMIT;   -- or ROLLBACK;
+> ```

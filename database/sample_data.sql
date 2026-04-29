@@ -4,15 +4,15 @@
 
 -- USERS (passwords are hashed; raw: 'Password@123')
 INSERT INTO users (full_name, email, phone, password_hash, date_of_birth, gender, address) VALUES
-('Arun Kumar',    'arun@example.com',    '9876543210', '$2b$10$hashedpwd1', '2002-05-15', 'Male',   'No.12, Anna Nagar, Chennai'),
-('Priya Sharma',  'priya@example.com',   '9876543211', '$2b$10$hashedpwd2', '2001-08-22', 'Female', '45, MG Road, Coimbatore'),
-('Ravi Raj',      'ravi@example.com',    '9876543212', '$2b$10$hashedpwd3', '2000-03-10', 'Male',   '8, RS Puram, Coimbatore'),
-('Deepa Nair',    'deepa@example.com',   '9876543213', '$2b$10$hashedpwd4', '2003-11-28', 'Female', '99, Besant Nagar, Chennai'),
-('Karthik Vel',   'karthik@example.com', '9876543214', '$2b$10$hashedpwd5', '2001-07-04', 'Male',   '34, Gandhipuram, Coimbatore');
+('Arun Kumar',    'arun@example.com',    '9876543210', '$2b$10$mzhYmdmuGqWynNkRUmJ2ze.yVn8NpjPCXC7e6GlfQned39xdaZU2G', '2002-05-15', 'Male',   'No.12, Anna Nagar, Chennai'),
+('Priya Sharma',  'priya@example.com',   '9876543211', '$2b$10$mzhYmdmuGqWynNkRUmJ2ze.yVn8NpjPCXC7e6GlfQned39xdaZU2G', '2001-08-22', 'Female', '45, MG Road, Coimbatore'),
+('Ravi Raj',      'ravi@example.com',    '9876543212', '$2b$10$mzhYmdmuGqWynNkRUmJ2ze.yVn8NpjPCXC7e6GlfQned39xdaZU2G', '2000-03-10', 'Male',   '8, RS Puram, Coimbatore'),
+('Deepa Nair',    'deepa@example.com',   '9876543213', '$2b$10$mzhYmdmuGqWynNkRUmJ2ze.yVn8NpjPCXC7e6GlfQned39xdaZU2G', '2003-11-28', 'Female', '99, Besant Nagar, Chennai'),
+('Karthik Vel',   'karthik@example.com', '9876543214', '$2b$10$mzhYmdmuGqWynNkRUmJ2ze.yVn8NpjPCXC7e6GlfQned39xdaZU2G', '2001-07-04', 'Male',   '34, Gandhipuram, Coimbatore');
 
 -- ADMINS (password: 'Admin@123')
 INSERT INTO admins (username, email, password_hash, full_name) VALUES
-('admin', 'admin@btbs.com', '$2b$10$fwzuuUqLEa71rCxrwSPgF.1k6b7Sd/Q0.ZdNW/YR7p0qfFxvfO8gK', 'BTBS Admin');
+('admin', 'admin@btbs.com', '$2b$10$GTM/TSsW4a1WmrQ4pvjD7ueKp7wzvDJ3.cer3JeYT6OsHlkTaFh2q', 'BTBS Admin');
 
 -- BUSES
 INSERT INTO buses (bus_number, bus_name, bus_type, total_seats, amenities) VALUES
@@ -110,3 +110,122 @@ INSERT INTO payments (booking_id, amount, payment_method, payment_status, transa
 -- CANCELLATIONS
 INSERT INTO cancellations (booking_id, reason, refund_amount, refund_percentage, refund_status) VALUES
 (3, 'Change of plans', 448.00, 80, 'Processed');
+
+
+
+-- =========================
+-- MASSIVE DUMMY DATA
+-- =========================
+INSERT INTO buses (bus_number, bus_name, bus_type, total_seats, amenities, is_active)
+SELECT 
+    'TN' || (10 + floor(random()*89))::INT || 'XY' || (1000 + floor(random()*8999))::INT || gs,
+    'Voyager Express ' || gs,
+    (ARRAY['AC','Non-AC','Sleeper','Semi-Sleeper'])[floor(random()*4)+1],
+    (ARRAY[40,45,36])[floor(random()*3)+1],
+    'WiFi,Charging Port,Water Bottle',
+    TRUE
+FROM generate_series(1,30) gs;
+
+INSERT INTO routes (route_name, source_city, destination_city, distance_km, estimated_duration, base_fare, is_active)
+SELECT 
+    src || ' - ' || dest,
+    src,
+    dest,
+    (200 + random()*800)::INT,
+    (INTERVAL '5 hours' + (random()*10)*INTERVAL '1 hour'),
+    (300 + random()*1200)::INT,
+    TRUE
+FROM (
+    SELECT 
+        (ARRAY['Chennai','Bangalore','Madurai','Salem','Trichy','Coimbatore','Vellore','Erode'])[floor(random()*8)+1] AS src,
+        (ARRAY['Hyderabad','Pondicherry','Tirunelveli','Mysore','Ooty','Karur','Nagercoil','Kanchipuram'])[floor(random()*8)+1] AS dest
+    FROM generate_series(1,120)
+) t
+WHERE src <> dest;
+
+INSERT INTO stops (route_id, stop_name, stop_order, arrival_offset_mins, departure_offset_mins)
+SELECT 
+    r.route_id,
+    (ARRAY['Stop A','Stop B','Stop C','Stop D','Stop E','Stop F'])[floor(random()*6)+1],
+    gs,
+    gs * 60,
+    gs * 60 + 10
+FROM routes r
+CROSS JOIN generate_series(1,5) gs;
+
+INSERT INTO seats (bus_id, seat_number, seat_type, deck)
+SELECT 
+    b.bus_id,
+    chr(65 + ((gs-1)/4)::INT) || ((gs-1)%4 + 1),
+    (ARRAY['Window','Aisle','Middle'])[floor(random()*3)+1],
+    (ARRAY['Upper','Lower'])[floor(random()*2)+1]
+FROM buses b
+CROSS JOIN generate_series(1,40) gs
+WHERE b.bus_id NOT IN (1, 2)
+ON CONFLICT (bus_id, seat_number) DO NOTHING;
+
+INSERT INTO schedules 
+(bus_id, route_id, departure_time, arrival_time, travel_date, available_seats, fare_multiplier, status)
+SELECT 
+    b.bus_id,
+    r.route_id,
+    (TIME '06:00' + (random()*12)*INTERVAL '1 hour'),
+    (TIME '18:00' + (random()*10)*INTERVAL '1 hour'),
+    CURRENT_DATE + (random()*7)::INT,
+    b.total_seats,
+    round((0.8 + random()*1.5)::numeric,2),
+    'Active'
+FROM buses b
+JOIN routes r ON true
+LIMIT 300;
+
+INSERT INTO users (full_name, email, phone, password_hash, is_active)
+SELECT 
+    'User ' || gs,
+    'user' || gs || '@mail.com',
+    '9' || (100000000 + floor(random()*899999999)),
+    'hashed_password',
+    TRUE
+FROM generate_series(1,50) gs;
+
+INSERT INTO bookings 
+(user_id, schedule_id, booking_reference, booking_date, total_amount, booking_status, num_passengers)
+SELECT 
+    u.user_id,
+    s.schedule_id,
+    'BTBS-' || floor(100000 + random()*900000)::BIGINT || '-' || s.schedule_id,
+    NOW() - (random()*30)::INT * INTERVAL '1 day',
+    (300 + random()*2000)::INT,
+    'Confirmed',
+    (1 + floor(random()*5))::INT
+FROM schedules s
+CROSS JOIN LATERAL (
+    SELECT user_id FROM users ORDER BY random() LIMIT 1
+) u
+LIMIT 200;
+
+INSERT INTO payments 
+(booking_id, amount, payment_method, payment_status, transaction_id, payment_date)
+SELECT 
+    booking_id,
+    total_amount,
+    (ARRAY['UPI','Card','NetBanking','Wallet'])[floor(random()*4)+1],
+    'Success',
+    'TXN' || floor(1000000 + random()*9000000)::BIGINT || '-' || booking_id,
+    NOW() - (random()*30)::INT * INTERVAL '1 day'
+FROM bookings
+WHERE booking_id NOT IN (SELECT booking_id FROM payments);
+
+INSERT INTO cancellations 
+(booking_id, cancellation_date, reason, refund_amount, refund_percentage, refund_status)
+SELECT 
+    booking_id,
+    NOW() - (random()*10)::INT * INTERVAL '1 day',
+    'Change of plans',
+    total_amount * 0.5,
+    50,
+    'Processed'
+FROM bookings
+WHERE booking_id NOT IN (SELECT booking_id FROM cancellations)
+LIMIT 20;
+

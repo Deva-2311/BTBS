@@ -1,99 +1,121 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { MapPin, Calendar, Search, ArrowRightLeft } from 'lucide-react';
+import { Card, Button, Input, Badge, Logo } from '../components/ui';
+import CityAutocomplete from '../components/ui/CityAutocomplete';
 
 export default function SearchBuses() {
-  const navigate = useNavigate();
   const tomorrow  = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
   const defaultDate = tomorrow.toISOString().split('T')[0];
 
-  const [form, setForm] = useState({ source:'', destination:'', date: defaultDate });
-  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const [source, setSource] = useState('');
+  const [dest, setDest]     = useState('');
+  const [date, setDate]     = useState(defaultDate);
+  const navigate = useNavigate();
 
-  const submit = (e) => {
+  const handleSearch = (e) => {
     e.preventDefault();
-    navigate(`/buses?source=${form.source}&destination=${form.destination}&date=${form.date}`);
+    if (source && dest && date) {
+      navigate(`/buses?source=${source}&destination=${dest}&date=${date}`);
+    }
   };
 
-  const popularRoutes = [
-    ['Chennai', 'Coimbatore'], ['Chennai', 'Madurai'],
-    ['Coimbatore', 'Bangalore'], ['Chennai', 'Salem'],
-  ];
-
   return (
-    <div className="page" style={{ maxWidth: 700, paddingTop: 60 }}>
-      <h1 className="page-title">🔍 Search Buses</h1>
-      <p className="page-subtitle">Find the best buses for your journey</p>
-
-      <div className="card">
-        <form onSubmit={submit}>
-          <div className="grid-3" style={{ gap: 14 }}>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label>From (Source)</label>
-              <input
-                id="input-source"
-                name="source"
-                list="cities"
-                placeholder="e.g. Chennai"
-                value={form.source}
-                onChange={change}
-                required
-              />
-            </div>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label>To (Destination)</label>
-              <input
-                id="input-destination"
-                name="destination"
-                list="cities"
-                placeholder="e.g. Coimbatore"
-                value={form.destination}
-                onChange={change}
-                required
-              />
-            </div>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label>Travel Date</label>
-              <input
-                id="input-date"
-                type="date"
-                name="date"
-                value={form.date}
-                onChange={change}
-                min={defaultDate}
-                required
-              />
-            </div>
-          </div>
-          <datalist id="cities">
-            <option>Chennai</option><option>Coimbatore</option>
-            <option>Madurai</option><option>Salem</option>
-            <option>Trichy</option><option>Bangalore</option>
-            <option>Erode</option><option>Vellore</option>
-          </datalist>
-          <button type="submit" className="btn btn-primary btn-full" style={{ marginTop: 20 }} id="btn-search">
-            🔍 Search Buses
-          </button>
-        </form>
-      </div>
-
-      <div style={{ marginTop: 32 }}>
-        <h3 style={{ color: 'var(--text-muted)', fontSize: '0.875rem', textTransform: 'uppercase', marginBottom: 16, letterSpacing: '0.05em' }}>
-          Quick Routes
-        </h3>
-        <div className="grid-2">
-          {popularRoutes.map(([from, to]) => (
-            <button
-              key={from + to}
-              className="btn btn-outline"
-              id={`quick-${from}-${to}`}
-              onClick={() => setForm({ ...form, source: from, destination: to })}
-              style={{ justifyContent: 'flex-start' }}
+    <div className="flex-grow pt-32 bg-surface min-h-screen relative overflow-hidden">
+        {/* Decorative Background Elements */}
+        <div className="voyager-glow-top opacity-50 shrink-0" />
+        <div className="voyager-glow-bottom opacity-50 shrink-0" />
+        
+        <div className="voyager-section w-full max-w-5xl mx-auto relative z-10">
+            <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8 }}
             >
-              🚌 {from} → {to}
-            </button>
-          ))}
+                <div className="text-center mb-20 text-center">
+                    <span className="text-primary font-black uppercase tracking-[0.3em] text-[10px] mb-4 block">Travel Planner</span>
+                    <h1 className="text-5xl md:text-7xl font-black text-on-surface tracking-tighter leading-none font-headline mb-6">
+                        Where are you<br/><span className="text-primary italic">heading?</span>
+                    </h1>
+                    <p className="text-on-surface-variant text-lg font-medium opacity-60 max-w-xl mx-auto">
+                        Discover premium routes and reliable schedules across the Voyager fleet.
+                    </p>
+                </div>
+
+                <Card className="!p-10 md:!p-16 max-w-4xl mx-auto !rounded-[2.5rem]" hover={false}>
+                    <form onSubmit={handleSearch}>
+                        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-end mb-10 relative">
+                            <CityAutocomplete 
+                                label="Origin" 
+                                placeholder="Departure City" 
+                                value={source}
+                                onChange={(val) => setSource(val)}
+                                required
+                            />
+                            
+                            <div className="flex justify-center pb-8 md:pb-6">
+                                <motion.div 
+                                    whileHover={{ rotate: 180, scale: 1.05 }}
+                                    whileTap={{ scale: 0.95 }}
+                                    className="w-14 h-14 bg-surface-container-high/60 backdrop-blur-md rounded-full flex items-center justify-center cursor-pointer border border-outline-variant/30 text-primary z-20 shadow-sm transition-colors hover:bg-primary hover:text-white"
+                                    onClick={() => {
+                                        const temp = source;
+                                        setSource(dest);
+                                        setDest(temp);
+                                    }}
+                                >
+                                    <ArrowRightLeft size={20} strokeWidth={2.5} />
+                                </motion.div>
+                            </div>
+
+                            <CityAutocomplete 
+                                label="Destination" 
+                                placeholder="Arrival City" 
+                                value={dest}
+                                onChange={(val) => setDest(val)}
+                                required
+                            />
+                        </div>
+
+                        <div className="flex flex-col md:flex-row gap-6 items-end">
+                            <div className="flex-grow">
+                                <Input 
+                                    label="Travel Date" 
+                                    icon={Calendar} 
+                                    type="date" 
+                                    min={defaultDate}
+                                    value={date}
+                                    onChange={(e) => setDate(e.target.value)}
+                                    required
+                                />
+                            </div>
+
+                            <Button variant="primary" type="submit" className="w-full md:w-64 h-auto !py-5 !rounded-2xl">
+                                <span>Search Schedules</span>
+                                <Search size={18} strokeWidth={3} />
+                            </Button>
+                        </div>
+                    </form>
+                </Card>
+
+                <div className="flex flex-col items-center mt-20 text-center">
+                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant mb-6 opacity-40">Quick Selections</span>
+                    <div className="flex flex-wrap gap-4 justify-center">
+                        {['Mumbai', 'Pune', 'Chennai', 'Bangalore', 'Delhi', 'Jaipur'].map(city => (
+                            <Badge 
+                                key={city} 
+                                variant={source === city ? 'primary' : 'outline'} 
+                                className="cursor-pointer transition-all hover:border-primary/50 !px-6 !py-2.5" 
+                                onClick={() => setSource(city)}
+                            >
+                                {city}
+                            </Badge>
+                        ))}
+                    </div>
+                </div>
+            </motion.div>
         </div>
-      </div>
     </div>
   );
 }

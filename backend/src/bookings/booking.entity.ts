@@ -2,26 +2,26 @@ import {
   Entity, PrimaryGeneratedColumn, Column, CreateDateColumn,
   ManyToOne, JoinColumn, OneToMany, OneToOne,
 } from 'typeorm';
-import { User } from '../users/user.entity';
-import { Schedule } from '../schedules/schedule.entity';
-import { Payment } from '../payments/payment.entity';
-import { Cancellation } from '../cancellations/cancellation.entity';
-import { Passenger } from './passenger.entity';
-import { BookedSeat } from './booked-seat.entity';
+import type { User } from '../users/user.entity';
+import type { Schedule } from '../schedules/schedule.entity';
+import type { Payment } from '../payments/payment.entity';
+import type { Cancellation } from '../cancellations/cancellation.entity';
+import type { Passenger } from './passenger.entity';
+import type { BookedSeat } from './booked-seat.entity';
 
 @Entity('bookings')
 export class Booking {
   @PrimaryGeneratedColumn()
   booking_id: number;
 
-  @ManyToOne(() => User, (u) => u.bookings)
+  @ManyToOne('User', 'bookings')
   @JoinColumn({ name: 'user_id' })
   user: User;
 
   @Column()
   user_id: number;
 
-  @ManyToOne(() => Schedule, (s) => s.bookings)
+  @ManyToOne('Schedule', 'bookings')
   @JoinColumn({ name: 'schedule_id' })
   schedule: Schedule;
 
@@ -46,15 +46,15 @@ export class Booking {
   @CreateDateColumn()
   created_at: Date;
 
-  @OneToOne(() => Payment, (p) => p.booking)
+  @OneToOne('Payment', 'booking')
   payment: Payment;
 
-  @OneToOne(() => Cancellation, (c) => c.booking)
+  @OneToOne('Cancellation', 'booking')
   cancellation: Cancellation;
 
-  @OneToMany(() => Passenger, (p) => p.booking, { cascade: true })
+  @OneToMany('Passenger', 'booking', { cascade: true })
   passengers: Passenger[];
 
-  @OneToMany(() => BookedSeat, (bs) => bs.booking, { cascade: true })
+  @OneToMany('BookedSeat', 'booking', { cascade: true })
   bookedSeats: BookedSeat[];
 }

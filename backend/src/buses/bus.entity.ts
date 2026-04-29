@@ -30,9 +30,9 @@ export class Bus {
   @CreateDateColumn()
   created_at: Date;
 
-  @OneToMany(() => Schedule, (s) => s.bus)
-  schedules: Schedule[];
+  @OneToMany('Schedule', 'bus')
+  schedules: any[];
 
-  @OneToMany(() => Seat, (s) => s.bus)
-  seats: Seat[];
+  @OneToMany('Seat', 'bus')
+  seats: any[];
 }

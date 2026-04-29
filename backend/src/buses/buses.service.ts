@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Bus } from './bus.entity';
@@ -19,6 +19,13 @@ export class BusesService {
   async remove(id: number) {
     const bus = await this.findOne(id);
     if (!bus) throw new NotFoundException('Bus not found');
+
+    // Check for active schedules
+    const scheduleCount = await this.repo.manager.getRepository('Schedule').countBy({ bus_id: id });
+    if (scheduleCount > 0) {
+      throw new BadRequestException('Cannot decommission vessel with active schedule assignments. Clear or reassign all voyages first.');
+    }
+
     return this.repo.remove(bus);
   }
 }

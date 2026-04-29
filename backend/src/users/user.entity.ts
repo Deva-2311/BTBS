@@ -1,7 +1,6 @@
 import {
   Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, OneToMany,
 } from 'typeorm';
-import { Booking } from '../bookings/booking.entity';
 
 @Entity('users')
 export class User {
@@ -35,6 +34,6 @@ export class User {
   @CreateDateColumn()
   created_at: Date;
 
-  @OneToMany(() => Booking, (b) => b.user)
-  bookings: Booking[];
+  @OneToMany('Booking', 'user')
+  bookings: any[];
 }

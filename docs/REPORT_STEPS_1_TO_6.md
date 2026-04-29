@@ -827,6 +827,46 @@ schedules.schedule_id ←── booked_seats.schedule_id
 
 ---
 
-*End of Steps 1–6*
+---
 
-*Steps 7–13 (Normalization, Data Dictionary, SQL Code, Backend Code, Frontend Code, Sample Outputs, Viva Q&A) are available in separate documentation files.*
+## STEP 7: USER EXPERIENCE (UX) IMMERSION
+
+### 7.1 Design Philosophy: "Glassmorphic Night Drive"
+
+BTBS uses a premium **Glassmorphic** design system, inspired by modern "Night Drive" aesthetics. This design language emphasizes depth, transparency, and vibrant neon accents to create a high-end feel.
+
+| Element | Description |
+|---|---|
+| **Backdrop Blur** | Cards use `backdrop-filter: blur(12px)` for a frosted-glass effect. |
+| **Gradients** | Primary actions utilize vibrant Amethyst Purple to Electric Teal gradients. |
+| **Micro-Animations** | Integrated `framer-motion` for smooth page transitions and interactive hover states. |
+| **Dark Mode** | Optimized for eye comfort with deep carbon backgrounds and high-contrast typography. |
+
+### 7.2 Key UX Innovations
+
+1. **Interactive Seat Floor Plan**:
+   - Realistic dual-deck bus layout.
+   - Real-time seat status feedback (Available, Selected, Booked).
+   - Touch-optimized seat selection for mobile responsiveness.
+
+2. **Smart Search Hub**:
+   - Centralized search controls with quick-select options for frequent cities.
+   - Live schedule filtering and real-time fare calculation.
+
+3. **Celebratory Confirmation**:
+   - Booking confirmation page with celebratory animations.
+   - Immediate access to printable digital e-tickets.
+
+4. **Atomic Component Library**:
+   - Built with reusable UI primitives (Card, Button, Badge, Input).
+   - Ensures consistent aesthetics across the entire user journey.
+
+### 7.3 Frontend Architecture
+
+The frontend is built with **React 18** and **Vite**, utilizing **Lucide React** for consistent iconography and **Framer Motion** for premium physics-based animations. It communicates with the NestJS backend via a standardized Axios-based API service.
+
+---
+
+*End of Steps 1–7*
+
+*Steps 8–13 (Normalization, Data Dictionary, SQL Code, Backend Code, Sample Outputs, Viva Q&A) are available in separate documentation files.*

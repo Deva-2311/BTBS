@@ -16,15 +16,26 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    const exists = await this.userRepo.findOne({ where: { email: dto.email } });
-    if (exists) throw new ConflictException('Email already registered');
+    const emailExists = await this.userRepo.findOne({ where: { email: dto.email } });
+    if (emailExists) throw new ConflictException('Email already registered');
+
+    const phoneExists = await this.userRepo.findOne({ where: { phone: dto.phone } });
+    if (phoneExists) throw new ConflictException('Phone number already registered');
 
     const password_hash = await bcrypt.hash(dto.password, 10);
-    const user = this.userRepo.create({ ...dto, password_hash });
-    const saved = await this.userRepo.save(user);
+    const { password, ...userData } = dto;
+    const user = this.userRepo.create({ ...userData, password_hash });
 
-    const { password_hash: _, ...result } = saved;
-    return result;
+    try {
+      const saved = await this.userRepo.save(user);
+      const { password_hash: _, ...result } = saved;
+      return result;
+    } catch (err) {
+      if (err.code === '23505') {
+        throw new ConflictException('A user with this email or phone already exists');
+      }
+      throw err;
+    }
   }
 
   async login(dto: LoginDto) {
@@ -32,8 +43,8 @@ export class AuthService {
     if (!user || !(await bcrypt.compare(dto.password, user.password_hash))) {
       throw new UnauthorizedException('Invalid credentials');
     }
-    const token = this.jwtService.sign({ sub: user.user_id, role: 'user' });
-    return { access_token: token, user_id: user.user_id, name: user.full_name, role: 'user' };
+    const token = this.jwtService.sign({ sub: user.user_id, email: user.email, role: 'user' });
+    return { access_token: token, user_id: user.user_id, name: user.full_name, role: 'user', email: user.email };
   }
 
   async adminLogin(dto: AdminLoginDto) {
@@ -41,7 +52,7 @@ export class AuthService {
     if (!admin || !(await bcrypt.compare(dto.password, admin.password_hash))) {
       throw new UnauthorizedException('Invalid admin credentials');
     }
-    const token = this.jwtService.sign({ sub: admin.admin_id, role: 'admin' });
-    return { access_token: token, admin_id: admin.admin_id, name: admin.full_name, role: 'admin' };
+    const token = this.jwtService.sign({ sub: admin.admin_id, email: admin.username, role: 'admin' });
+    return { access_token: token, admin_id: admin.admin_id, name: admin.full_name, role: 'admin', email: admin.username };
   }
 }

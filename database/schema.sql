@@ -84,6 +84,7 @@ CREATE TABLE stops (
     stop_order            INTEGER      NOT NULL CHECK (stop_order > 0),
     arrival_offset_mins   INTEGER      NOT NULL DEFAULT 0,
     departure_offset_mins INTEGER      NOT NULL DEFAULT 0,
+    CONSTRAINT chk_stop_timing CHECK (departure_offset_mins >= arrival_offset_mins),
     UNIQUE (route_id, stop_order)
 );
 
@@ -98,9 +99,10 @@ CREATE TABLE schedules (
     arrival_time     TIME          NOT NULL,
     travel_date      DATE          NOT NULL,
     available_seats  INTEGER       NOT NULL CHECK (available_seats >= 0),
-    fare_multiplier  NUMERIC(4,2)  NOT NULL DEFAULT 1.0,
+    fare_multiplier  NUMERIC(4,2)  NOT NULL DEFAULT 1.0 CHECK (fare_multiplier BETWEEN 0.5 AND 5.0),
     status           VARCHAR(20)   NOT NULL DEFAULT 'Active' CHECK (status IN ('Active', 'Cancelled', 'Completed')),
     created_at       TIMESTAMP     NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_times CHECK (arrival_time != departure_time),
     UNIQUE (bus_id, travel_date, departure_time)
 );
 
@@ -162,7 +164,7 @@ CREATE TABLE payments (
     payment_id     SERIAL PRIMARY KEY,
     booking_id     INTEGER        NOT NULL UNIQUE REFERENCES bookings(booking_id) ON DELETE RESTRICT,
     amount         NUMERIC(10,2)  NOT NULL CHECK (amount > 0),
-    payment_method VARCHAR(30)    NOT NULL CHECK (payment_method IN ('UPI', 'Card', 'NetBanking', 'Wallet')),
+    payment_method VARCHAR(30)    NOT NULL CHECK (payment_method IN ('UPI', 'Card', 'NetBanking', 'Wallet', 'Cash')),
     payment_status VARCHAR(20)    NOT NULL DEFAULT 'Pending' CHECK (payment_status IN ('Success', 'Failed', 'Pending')),
     transaction_id VARCHAR(100)   UNIQUE,
     payment_date   TIMESTAMP      NOT NULL DEFAULT NOW()
@@ -202,6 +204,15 @@ CREATE INDEX idx_booked_seats_schedule ON booked_seats(schedule_id);
 
 -- Speed up route search
 CREATE INDEX idx_routes_source_dest ON routes(source_city, destination_city);
+
+-- Speed up schedule search (Composite)
+CREATE INDEX idx_schedules_search_v2 ON schedules(travel_date, status, route_id);
+
+-- Speed up booking history reporting
+CREATE INDEX idx_bookings_date ON bookings(booking_date);
+
+-- Speed up passenger lookup
+CREATE INDEX idx_passengers_booking ON passengers(booking_id);
 
 COMMENT ON TABLE users IS 'Stores registered user accounts';
 COMMENT ON TABLE schedules IS 'Each row is a bus running on a specific route on a specific date';

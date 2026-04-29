@@ -64,4 +64,25 @@ export class ReportsService {
       .getRawOne();
     return { total, confirmed, cancelled, total_revenue: revenue?.total || 0 };
   }
+
+  async userBookings() {
+    return this.bookingRepo
+      .createQueryBuilder('b')
+      .innerJoin('b.user', 'u')
+      .innerJoin('b.schedule', 's')
+      .innerJoin('s.bus', 'bus')
+      .innerJoin('s.route', 'r')
+      .select('u.full_name', 'user_name')
+      .addSelect('u.email', 'user_email')
+      .addSelect('bus.bus_name', 'bus_name')
+      .addSelect('bus.bus_number', 'bus_number')
+      .addSelect("r.source_city || ' → ' || r.destination_city", 'route')
+      .addSelect('b.booking_date', 'booking_date')
+      .addSelect('b.booking_status', 'status')
+      .addSelect('b.num_passengers', 'passengers')
+      .addSelect('b.total_amount', 'amount')
+      .orderBy('b.booking_date', 'DESC')
+      .limit(100)
+      .getRawMany();
+  }
 }

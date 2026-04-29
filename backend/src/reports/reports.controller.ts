@@ -21,4 +21,8 @@ export class ReportsController {
   @Get('summary')
   @UseGuards(AuthGuard('jwt'))
   summary() { return this.svc.summary(); }
+
+  @Get('user-bookings')
+  @UseGuards(AuthGuard('jwt'))
+  userBookings() { return this.svc.userBookings(); }
 }

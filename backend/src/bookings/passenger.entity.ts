@@ -1,16 +1,15 @@
 import {
   Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn,
 } from 'typeorm';
-import { Booking } from './booking.entity';
 
 @Entity('passengers')
 export class Passenger {
   @PrimaryGeneratedColumn()
   passenger_id: number;
 
-  @ManyToOne(() => Booking, (b) => b.passengers)
+  @ManyToOne('Booking', 'passengers')
   @JoinColumn({ name: 'booking_id' })
-  booking: Booking;
+  booking: any;
 
   @Column()
   booking_id: number;

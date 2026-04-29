@@ -7,20 +7,24 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const stored = localStorage.getItem('btbs_user');
+    // Cleanup old localStorage if present (transition phase)
+    localStorage.removeItem('btbs_user');
+    localStorage.removeItem('btbs_token');
+
+    const stored = sessionStorage.getItem('btbs_user');
     if (stored) setUser(JSON.parse(stored));
     setLoading(false);
   }, []);
 
   const login = (userData) => {
-    localStorage.setItem('btbs_token', userData.access_token);
-    localStorage.setItem('btbs_user', JSON.stringify(userData));
+    sessionStorage.setItem('btbs_token', userData.access_token);
+    sessionStorage.setItem('btbs_user', JSON.stringify(userData));
     setUser(userData);
   };
 
   const logout = () => {
-    localStorage.removeItem('btbs_token');
-    localStorage.removeItem('btbs_user');
+    sessionStorage.removeItem('btbs_token');
+    sessionStorage.removeItem('btbs_user');
     setUser(null);
   };
 

@@ -8,9 +8,9 @@ export class Seat {
   @PrimaryGeneratedColumn()
   seat_id: number;
 
-  @ManyToOne(() => Bus, (b) => b.seats)
+  @ManyToOne('Bus', 'seats')
   @JoinColumn({ name: 'bus_id' })
-  bus: Bus;
+  bus: any;
 
   @Column()
   bus_id: number;

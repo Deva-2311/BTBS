@@ -2,16 +2,15 @@ import {
   Entity, PrimaryGeneratedColumn, Column, CreateDateColumn,
   OneToOne, JoinColumn,
 } from 'typeorm';
-import { Booking } from '../bookings/booking.entity';
 
 @Entity('cancellations')
 export class Cancellation {
   @PrimaryGeneratedColumn()
   cancellation_id: number;
 
-  @OneToOne(() => Booking, (b) => b.cancellation)
+  @OneToOne('Booking', 'cancellation')
   @JoinColumn({ name: 'booking_id' })
-  booking: Booking;
+  booking: any;
 
   @Column({ unique: true })
   booking_id: number;

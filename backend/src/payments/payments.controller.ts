@@ -1,6 +1,7 @@
-import { Controller, Get, Post, Param, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Param, Body, UseGuards, Request } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { PaymentsService } from './payments.service';
+import { ProcessPaymentDto } from './dto/process-payment.dto';
 
 @Controller('payments')
 export class PaymentsController {
@@ -8,7 +9,9 @@ export class PaymentsController {
 
   @Post()
   @UseGuards(AuthGuard('jwt'))
-  process(@Body() body: any) { return this.svc.processPayment(body); }
+  process(@Body() dto: ProcessPaymentDto, @Request() req) {
+    return this.svc.processPayment(dto, req.user.userId);
+  }
 
   @Get(':id')
   @UseGuards(AuthGuard('jwt'))

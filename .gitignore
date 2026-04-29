@@ -1,6 +1,15 @@
 # Node dependencies
 node_modules/
 
+# Local Node.js runtime (too large for GitHub)
+node_runtime/
+
+# Scratch/temp files
+scratch/
+
+# Vite cache
+frontend/.vite/
+
 # Build artifacts
 dist/
 build/

@@ -29,6 +29,9 @@ export class Route {
   @Column({ default: true })
   is_active: boolean;
 
-  @OneToMany(() => Schedule, (s) => s.route)
-  schedules: Schedule[];
+  @OneToMany('Schedule', 'route')
+  schedules: any[];
+
+  @OneToMany('Stop', 'route')
+  stops: any[];
 }

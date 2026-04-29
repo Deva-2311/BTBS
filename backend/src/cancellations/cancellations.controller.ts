@@ -1,6 +1,7 @@
-import { Controller, Get, Post, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, Request } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { CancellationsService } from './cancellations.service';
+import { CreateCancellationDto } from './dto/create-cancellation.dto';
 
 @Controller('cancellations')
 export class CancellationsController {
@@ -8,7 +9,9 @@ export class CancellationsController {
 
   @Post()
   @UseGuards(AuthGuard('jwt'))
-  cancel(@Body() body: any) { return this.svc.cancel(body); }
+  cancel(@Body() dto: CreateCancellationDto, @Request() req) {
+    return this.svc.cancel(dto, req.user);
+  }
 
   @Get()
   @UseGuards(AuthGuard('jwt'))

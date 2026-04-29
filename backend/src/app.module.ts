@@ -12,24 +12,21 @@ import { PaymentsModule } from './payments/payments.module';
 import { CancellationsModule } from './cancellations/cancellations.module';
 import { ReportsModule } from './reports/reports.module';
 import { SeatsModule } from './seats/seats.module';
+import { StopsModule } from './stops/stops.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    TypeOrmModule.forRootAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.get('BTBS_DB_HOST', 'localhost'),
-        port: +config.get<number>('BTBS_DB_PORT', 5432),
-        username: config.get('BTBS_DB_USERNAME', 'postgres'),
-        password: config.get('BTBS_DB_PASSWORD', 'postgres'),
-        database: config.get('BTBS_DB_NAME', 'btbs_db'),
-        entities: [__dirname + '/**/*.entity{.ts,.js}'],
-        synchronize: false, // Use schema.sql manually
-        logging: false,
-      }),
+    TypeOrmModule.forRoot({
+      type: 'postgres',
+      host: 'localhost',
+      port: 5432,
+      username: 'postgres',
+      password: '231106',
+      database: 'btbs_db',
+      entities: [__dirname + '/**/*.entity{.ts,.js}'],
+      synchronize: false,
+      logging: false,
     }),
     AuthModule,
     UsersModule,
@@ -38,6 +35,7 @@ import { SeatsModule } from './seats/seats.module';
     RoutesModule,
     SchedulesModule,
     SeatsModule,
+    StopsModule,
     BookingsModule,
     PaymentsModule,
     CancellationsModule,
